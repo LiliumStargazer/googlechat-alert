@@ -7,6 +7,7 @@ services:
       context: .
       dockerfile: server/Dockerfile
     image: app-googlechat-alert:latest
+    pull_policy: build
     container_name: app-googlechat-alert
     restart: unless-stopped
     ports:
