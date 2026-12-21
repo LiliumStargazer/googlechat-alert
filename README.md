@@ -47,11 +47,12 @@ base64 -w0 chiave.json                  # Linux
    | `ADMIN_PASSWORD` | password lunga per la console |
    | `GOOGLE_CHAT_KEY_B64` | la stringa base64 della chiave |
    | `HOST_PORT` | facoltativo, porta sulla macchina (default 8080) |
+   | `BASE_PATH` | facoltativo, prefisso del percorso, es. `/app-widget-alert` |
 
 5. **Deploy the stack**. Portainer clona il repo, costruisce l'immagine e avvia il container.
 6. Nei log del container deve comparire `Google Chat attivo (avvisi-widget@...)`.
 
-La console è su `http://IP-DELLA-MACCHINA:8080/admin`. Gli utenti non hanno bisogno di raggiungerla: il server parla solo con Google. Limita quindi l'accesso alla porta (firewall, VPN o reverse proxy con HTTPS), perché la console usa HTTP semplice.
+La console è su `http://IP-DELLA-MACCHINA:HOST_PORT/BASE_PATH/admin`, per esempio `http://IP:18080/app-widget-alert/admin` (senza `BASE_PATH`: `http://IP:8080/admin`). Gli utenti non hanno bisogno di raggiungerla: il server parla solo con Google. Limita quindi l'accesso alla porta (firewall, VPN o reverse proxy con HTTPS), perché la console usa HTTP semplice.
 
 ### Aggiornare
 

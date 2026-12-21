@@ -64,8 +64,8 @@ $("testBtn").onclick = () => chrome.runtime.sendMessage({ type: "test" });
 
 $("saveBtn").onclick = async () => {
   const v = $("url").value.trim().replace(/\/+$/, "");
-  if (!/^https?:\/\/[^/]+$/.test(v)) {
-    $("urlMsg").textContent = "Formato atteso: http://indirizzo:porta";
+  if (!/^https?:\/\/[^/\s]+(\/[^\s]*)?$/.test(v)) {
+    $("urlMsg").textContent = "Formato atteso: http://indirizzo:porta oppure http://indirizzo:porta/percorso";
     return;
   }
   await chrome.storage.local.set({ serverUrl: v });

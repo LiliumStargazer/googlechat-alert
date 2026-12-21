@@ -205,7 +205,10 @@
 </dialog>
 
 <script type="module">
-import { upcoming } from "/schedule.js";
+import { upcoming } from "%BASE%/schedule.js";
+
+// Prefisso del percorso (es. /app-widget-alert), inserito dal server
+const BASE = "%BASE%";
 
 const $ = (id) => document.getElementById(id);
 const DAYS = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
@@ -352,7 +355,7 @@ function addSpaceRow(s = { nome: "", id: "" }) {
   test.onclick = async () => {
     test.disabled = true;
     try {
-      await api("POST", "/api/chat/prova", { spazio: id.value });
+      await api("POST", BASE + "/api/chat/prova", { spazio: id.value });
       flash($("spaceMsg"), `Messaggio di prova inviato a “${nome.value || id.value}” ✓`, true);
     } catch (err) {
       flash($("spaceMsg"), err.message, false);
@@ -389,7 +392,7 @@ function renderLog() {
 }
 
 async function refreshLog() {
-  const c = await (await fetch("/api/admin/config", { cache: "no-store" })).json();
+  const c = await (await fetch(BASE + "/api/admin/config", { cache: "no-store" })).json();
   cfg.stato_chat = c.stato_chat;
   renderLog();
 }
@@ -411,7 +414,7 @@ function settingsBody(overrides = {}) {
 }
 
 async function load() {
-  cfg = await (await fetch("/api/admin/config", { cache: "no-store" })).json();
+  cfg = await (await fetch(BASE + "/api/admin/config", { cache: "no-store" })).json();
   renderList();
   renderNext();
   renderSettings();
@@ -438,13 +441,13 @@ async function api(method, url, body) {
 }
 
 async function saveAlert(id, body) {
-  await api(id ? "PUT" : "POST", id ? `/api/avvisi/${id}` : "/api/avvisi", body);
+  await api(id ? "PUT" : "POST", id ? `${BASE}/api/avvisi/${id}` : BASE + "/api/avvisi", body);
   await load();
 }
 
 async function removeAlert(a) {
   if (!confirm(`Eliminare l'avviso “${a.titolo}”?`)) return;
-  await api("DELETE", `/api/avvisi/${a.id}`);
+  await api("DELETE", `${BASE}/api/avvisi/${a.id}`);
   await load();
 }
 
@@ -538,7 +541,7 @@ $("fEst").onchange = syncChannels;
 $("addSpace").onclick = () => addSpaceRow();
 $("saveSpaces").onclick = async () => {
   try {
-    await api("PUT", "/api/impostazioni", settingsBody({ chat_spazi: spacesFromForm() }));
+    await api("PUT", BASE + "/api/impostazioni", settingsBody({ chat_spazi: spacesFromForm() }));
     flash($("spaceMsg"), "Spazi salvati ✓", true);
     await load();
   } catch (err) {
@@ -587,7 +590,7 @@ $("alertForm").onsubmit = async (e) => {
 $("settings").onsubmit = async (e) => {
   e.preventDefault();
   try {
-    await api("PUT", "/api/impostazioni", settingsBody());
+    await api("PUT", BASE + "/api/impostazioni", settingsBody());
     flash($("setMsg"), "Salvato ✓", true);
     await load();
   } catch (err) {

@@ -16,6 +16,8 @@ services:
       ADMIN_USER: ${ADMIN_USER:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Imposta ADMIN_PASSWORD}
       TZ: Europe/Rome
+      # Prefisso facoltativo, es. /app-widget-alert → console su /app-widget-alert/admin
+      BASE_PATH: ${BASE_PATH:-}
       # Chiave dell'account di servizio Google, codificata in base64 (vedi README)
       GOOGLE_CHAT_KEY_B64: ${GOOGLE_CHAT_KEY_B64:-}
     volumes:

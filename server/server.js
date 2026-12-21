@@ -15,6 +15,8 @@ const CONFIG_FILE = path.join(DATA_DIR, "config.json");
 const ADMIN_USER = process.env.ADMIN_USER || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const PUBLIC_DIR = path.join(__dirname, "public");
+// Prefisso facoltativo del percorso, es. "/app-widget-alert" → console su /app-widget-alert/admin
+const BASE_PATH = ("/" + (process.env.BASE_PATH || "").trim().replace(/^\/+|\/+$/g, "")).replace(/^\/$/, "");
 const CHAT_KEY = {
   b64: process.env.GOOGLE_CHAT_KEY_B64 || "",
   file: process.env.GOOGLE_CHAT_KEY_FILE || "",
@@ -272,12 +274,25 @@ function knownSpaces(cfg, ids) {
 
 // ---------- router ----------
 
+function redirect(res, location) {
+  res.writeHead(302, { Location: location });
+  res.end();
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, "http://localhost");
-  const p = url.pathname;
+  let p = url.pathname;
 
   if (req.method === "OPTIONS") return send(res, 204, "", CORS);
-  if (p === "/health") return send(res, 200, { ok: true });
+  if (p === "/health" || p === `${BASE_PATH}/health`) return send(res, 200, { ok: true });
+
+  // Gestione del prefisso: tutto vive sotto BASE_PATH
+  if (BASE_PATH) {
+    if (p === "/" || p === BASE_PATH || p === `${BASE_PATH}/`) return redirect(res, `${BASE_PATH}/admin`);
+    if (!p.startsWith(`${BASE_PATH}/`)) return send(res, 404, "Non trovato");
+    p = p.slice(BASE_PATH.length);
+  }
+  if (p === "/admin/") return redirect(res, `${BASE_PATH}/admin`);
 
   // Endpoint pubblico letto dalle estensioni
   if (p === "/api/config" && req.method === "GET") {
@@ -287,9 +302,10 @@ async function handle(req, res) {
   // --- da qui in poi solo admin ---
   if (!requireAdmin(req, res)) return;
 
-  if (p === "/" || p === "/admin" || p === "/admin/") {
+  if (p === "/" || p === "/admin") {
+    const html = fs.readFileSync(path.join(PUBLIC_DIR, "admin.html"), "utf8").replaceAll("%BASE%", BASE_PATH);
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-    return res.end(fs.readFileSync(path.join(PUBLIC_DIR, "admin.html")));
+    return res.end(html);
   }
 
   if (STATIC[p]) {
@@ -390,7 +406,9 @@ async function main() {
         if (!res.headersSent) send(res, 500, "Errore interno");
       });
     })
-    .listen(PORT, () => console.log(`Desktop Alerts in ascolto sulla porta ${PORT}`));
+    .listen(PORT, () =>
+      console.log(`Desktop Alerts in ascolto sulla porta ${PORT}, console su ${BASE_PATH || ""}/admin`)
+    );
 }
 
 main().catch((e) => {
