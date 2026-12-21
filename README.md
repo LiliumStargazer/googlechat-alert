@@ -1,4 +1,4 @@
-# Desktop Alerts
+# Desktop Alerts (app-googlechat-alert)
 
 Avvisi aziendali gestiti da un'unica console web, **senza eventi in calendario e senza che gli utenti debbano configurare nulla**.
 
@@ -22,24 +22,53 @@ Due canali, scelti per ogni avviso:
                   └──────────────────────────────┘
 ```
 
-## 1. Avvio del server
+## 1. Deploy con Portainer
 
-Requisiti: Docker con Docker Compose.
+### Preparare la chiave
+
+La chiave JSON dell'account di servizio si passa allo stack come variabile `GOOGLE_CHAT_KEY_B64`, cioè il contenuto del file in base64 su una sola riga:
 
 ```bash
-cp .env.example .env              # imposta una password robusta in ADMIN_PASSWORD
-mkdir -p secrets
-cp /percorso/chiave-scaricata.json secrets/google-chat-key.json
-chmod 644 secrets/google-chat-key.json   # deve poterla leggere l'utente del container
-docker compose up -d --build
+base64 -i chiave.json | tr -d '\n'     # macOS
+base64 -w0 chiave.json                  # Linux
 ```
 
-- Console: `http://IP-DELLA-MACCHINA:8080/admin` (utente e password da `.env`)
-- Log: `docker compose logs -f` — all'avvio deve comparire `Google Chat attivo (avvisi-widget@...)`.
+> **La chiave è una password.** Non va nel repo, né inviata via email o chat. Se viene esposta: console Google Cloud → account di servizio → Chiavi → elimina la chiave e creane una nuova, poi aggiorna la variabile dello stack.
 
-I dati (avvisi, impostazioni, registro invii) stanno nel volume Docker `alerts-data` e sopravvivono a riavvii e aggiornamenti.
+### Creare lo stack
 
-> **La chiave JSON è una password.** Non va nel repo (la cartella `secrets/` è esclusa da `.gitignore`), né inviata via email o chat. Se viene esposta: console Google Cloud → account di servizio → Chiavi → elimina la chiave e creane una nuova.
+1. Portainer → **Stacks** → **Add stack** → nome `app-googlechat-alert` → **Repository**.
+2. **Repository URL**: l'indirizzo del repo GitHub. Se il repo è privato attiva **Authentication** con il tuo utente GitHub e un *Personal access token* con permesso di sola lettura sul repo.
+3. **Repository reference**: `refs/heads/main` · **Compose path**: `docker-compose.yml`.
+4. **Environment variables**:
+
+   | Nome | Valore |
+   |---|---|
+   | `ADMIN_PASSWORD` | password lunga per la console |
+   | `GOOGLE_CHAT_KEY_B64` | la stringa base64 della chiave |
+   | `HOST_PORT` | facoltativo, porta sulla macchina (default 8080) |
+
+5. **Deploy the stack**. Portainer clona il repo, costruisce l'immagine e avvia il container.
+6. Nei log del container deve comparire `Google Chat attivo (avvisi-widget@...)`.
+
+La console è su `http://IP-DELLA-MACCHINA:8080/admin`. Gli utenti non hanno bisogno di raggiungerla: il server parla solo con Google. Limita quindi l'accesso alla porta (firewall, VPN o reverse proxy con HTTPS), perché la console usa HTTP semplice.
+
+### Aggiornare
+
+Dopo un `git push`, nello stack: **Pull and redeploy** (spunta *Re-pull image and redeploy*). Se la tua versione di Portainer lo permette, puoi attivare gli **aggiornamenti automatici** dello stack dal repo. Avvisi, impostazioni e registro restano nel volume `alerts-data`.
+
+### Requisiti della macchina
+
+- Sempre accesa negli orari degli avvisi.
+- Uscita HTTPS verso `oauth2.googleapis.com` e `chat.googleapis.com`.
+- Orologio sincronizzato (NTP): con l'ora sbagliata l'autenticazione Google fallisce.
+
+### Senza Portainer
+
+```bash
+cp .env.example .env     # compila ADMIN_PASSWORD e GOOGLE_CHAT_KEY_B64
+docker compose up -d --build
+```
 
 ## 2. Google Chat
 
@@ -71,7 +100,7 @@ Il messaggio di prova compare nello spazio e sparisce dopo un minuto.
 `tools/chat-test.js` invia un messaggio come bot e lo cancella dopo N secondi (Node 18+, nessuna dipendenza):
 
 ```bash
-node tools/chat-test.js secrets/google-chat-key.json "INDIRIZZO-O-ID-SPAZIO" 60
+node tools/chat-test.js chiave.json "INDIRIZZO-O-ID-SPAZIO" 60
 ```
 
 ## 3. Estensione Chrome (facoltativa)
@@ -88,7 +117,7 @@ Le estensioni caricate così non si aggiornano da sole: per una nuova versione a
 
 ```bash
 cd server
-DATA_DIR=./data ADMIN_PASSWORD=prova GOOGLE_CHAT_KEY_FILE=../secrets/google-chat-key.json node server.js
+DATA_DIR=./data ADMIN_PASSWORD=prova GOOGLE_CHAT_KEY_FILE=/percorso/chiave.json node server.js
 TZ=Europe/Rome node ../tests/schedule.test.mjs      # test della logica degli orari
 ```
 

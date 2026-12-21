@@ -1,21 +1,24 @@
+# Pensato per uno stack Portainer creato dal repository Git.
+# Le variabili ${...} si impostano nella sezione "Environment variables" dello stack
+# (oppure in un file .env accanto a questo, se usi docker compose a mano).
 services:
-  desktop-alerts:
+  app-googlechat-alert:
     build:
       context: .
       dockerfile: server/Dockerfile
-    container_name: desktop-alerts
+    image: app-googlechat-alert:latest
+    container_name: app-googlechat-alert
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${HOST_PORT:-8080}:8080"
     environment:
       ADMIN_USER: ${ADMIN_USER:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Imposta ADMIN_PASSWORD nel file .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Imposta ADMIN_PASSWORD}
       TZ: Europe/Rome
-      # Chiave dell'account di servizio Google (vedi README, sezione Google Chat)
-      GOOGLE_CHAT_KEY_FILE: /run/secrets/google-chat-key.json
+      # Chiave dell'account di servizio Google, codificata in base64 (vedi README)
+      GOOGLE_CHAT_KEY_B64: ${GOOGLE_CHAT_KEY_B64:-}
     volumes:
       - alerts-data:/data
-      - ./secrets/google-chat-key.json:/run/secrets/google-chat-key.json:ro
 
 volumes:
   alerts-data:

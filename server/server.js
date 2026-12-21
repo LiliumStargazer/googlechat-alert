@@ -15,7 +15,10 @@ const CONFIG_FILE = path.join(DATA_DIR, "config.json");
 const ADMIN_USER = process.env.ADMIN_USER || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const PUBLIC_DIR = path.join(__dirname, "public");
-const CHAT_KEY_FILE = process.env.GOOGLE_CHAT_KEY_FILE || "";
+const CHAT_KEY = {
+  b64: process.env.GOOGLE_CHAT_KEY_B64 || "",
+  file: process.env.GOOGLE_CHAT_KEY_FILE || "",
+};
 
 // Gli avvisi "una volta" scaduti da più di N giorni vengono eliminati.
 const KEEP_EXPIRED_DAYS = 7;
@@ -373,7 +376,7 @@ async function main() {
   // Stessa logica degli orari usata dall'estensione
   const schedule = await import(pathToFileURL(SCHEDULE_JS).href);
 
-  chat.loadKey(CHAT_KEY_FILE);
+  chat.loadKey(CHAT_KEY);
   const st = chat.status();
   console.log(st.configurato ? `Google Chat attivo (${st.account})` : `Google Chat disattivato: ${st.errore}`);
 

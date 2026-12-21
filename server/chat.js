@@ -11,15 +11,19 @@ let key = null;
 let keyError = null;
 let cachedToken = null; // { value, exp }
 
-function loadKey(file) {
+// La chiave può arrivare in due modi:
+//  - GOOGLE_CHAT_KEY_B64: contenuto del file JSON codificato in base64 (comodo con Portainer)
+//  - GOOGLE_CHAT_KEY_FILE: percorso di un file JSON montato nel container
+function loadKey({ b64, file } = {}) {
   key = null;
   keyError = null;
-  if (!file) {
-    keyError = "GOOGLE_CHAT_KEY_FILE non impostata";
+  if (!b64 && !file) {
+    keyError = "chiave non impostata (GOOGLE_CHAT_KEY_B64 o GOOGLE_CHAT_KEY_FILE)";
     return;
   }
   try {
-    const k = JSON.parse(fs.readFileSync(file, "utf8"));
+    const raw = b64 ? Buffer.from(b64.trim(), "base64").toString("utf8") : fs.readFileSync(file, "utf8");
+    const k = JSON.parse(raw);
     if (!k.client_email || !k.private_key) throw new Error("il file non è una chiave di account di servizio");
     key = k;
   } catch (e) {
