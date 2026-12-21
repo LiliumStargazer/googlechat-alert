@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Desktop Alerts",
+  "version": "1.0.0",
+  "description": "Avvisi aziendali ricorrenti o occasionali, gestiti da una console centrale.",
+  "permissions": ["alarms", "notifications", "storage"],
+  "host_permissions": ["http://*/api/config", "https://*/api/config"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Desktop Alerts",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

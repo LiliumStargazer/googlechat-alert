@@ -1,0 +1,21 @@
+services:
+  desktop-alerts:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: desktop-alerts
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Imposta ADMIN_PASSWORD nel file .env}
+      TZ: Europe/Rome
+      # Chiave dell'account di servizio Google (vedi README, sezione Google Chat)
+      GOOGLE_CHAT_KEY_FILE: /run/secrets/google-chat-key.json
+    volumes:
+      - alerts-data:/data
+      - ./secrets/google-chat-key.json:/run/secrets/google-chat-key.json:ro
+
+volumes:
+  alerts-data:

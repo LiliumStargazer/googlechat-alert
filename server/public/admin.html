@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop Alerts · Console</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --ok:#15803d; --err:#b91c1c; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:860px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin-bottom:20px; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  h2 { font-size:16px; margin:0; }
+  label { display:block; font-weight:600; margin:14px 0 6px; }
+  label.inline { display:flex; align-items:center; gap:8px; font-weight:500; margin:8px 0; }
+  input[type=text], input[type=time], input[type=number], input[type=date], input[type=datetime-local], textarea {
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff;
+  }
+  textarea { min-height:70px; resize:vertical; }
+  .hint { color:var(--muted); font-size:13px; margin-top:4px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.danger { color:var(--err); }
+  button.link { border:none; background:none; color:var(--err); padding:4px 6px; }
+  .actions { display:flex; gap:10px; align-items:center; margin-top:18px; flex-wrap:wrap; }
+  .msg { font-size:14px; } .msg.ok { color:var(--ok); } .msg.err { color:var(--err); }
+
+  ul.list { list-style:none; padding:0; margin:8px 0 0; }
+  ul.list > li { border-top:1px solid var(--line); padding:14px 0; display:flex; gap:14px; align-items:flex-start; }
+  ul.list > li:first-child { border-top:none; }
+  .info { flex:1; min-width:0; }
+  .title { font-weight:600; }
+  .title.off { color:var(--muted); text-decoration:line-through; }
+  .desc { color:var(--muted); font-size:14px; }
+  .text { font-size:14px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { display:inline-block; font-size:12px; font-weight:600; border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:1px; }
+  .b-ric { background:#dbeafe; color:#1e40af; }
+  .b-sing { background:#fef3c7; color:#92400e; }
+  .b-state { background:#f3f4f6; color:var(--muted); }
+  .b-live { background:#dcfce7; color:#166534; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .switch { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); margin-top:3px; }
+  .empty { color:var(--muted); padding:8px 0; }
+  table.next { width:100%; border-collapse:collapse; margin-top:8px; font-size:14px; }
+  table.next td { padding:6px 0; border-top:1px solid var(--line); }
+  table.next td:first-child { width:200px; color:var(--muted); }
+
+  dialog { border:none; border-radius:14px; padding:0; width:min(620px, 94vw); box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(15,23,42,.45); }
+  dialog form { padding:22px 24px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
+  .seg label { margin:0; padding:7px 16px; font-weight:500; cursor:pointer; display:flex; gap:6px; align-items:center; }
+  .seg label + label { border-left:1px solid var(--line); }
+  .seg input { margin:0; }
+  .row { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+  .row input[type=time] { width:140px; }
+  .days { display:flex; flex-wrap:wrap; gap:6px 14px; }
+  .days label { margin:0; font-weight:500; display:flex; gap:6px; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid2 label { margin-top:0; }
+  .indent { margin:2px 0 8px 26px; }
+  .status { font-size:14px; padding:8px 12px; border-radius:8px; margin:6px 0 4px; }
+  .status.ok { background:#f0fdf4; color:var(--ok); }
+  .status.off { background:#fef2f2; color:var(--err); }
+  .spaceRow { display:grid; grid-template-columns:180px 1fr auto auto; gap:8px; align-items:center; margin-bottom:8px; }
+  table.log { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  table.log td { padding:6px 8px 6px 0; border-top:1px solid var(--line); vertical-align:top; }
+  table.log td:first-child { white-space:nowrap; color:var(--muted); width:120px; }
+  .e-ok { color:var(--ok); } .e-warn { color:var(--warn); } .e-err { color:var(--err); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Desktop Alerts</h1>
+  <p class="sub">Gli avvisi su Google Chat partono dal server all'orario indicato. Le estensioni, se usate, leggono questa configurazione ogni 5 minuti.</p>
+
+  <section>
+    <div class="head"><h2>Prossimi avvisi</h2></div>
+    <table class="next" id="next"></table>
+  </section>
+
+  <section>
+    <div class="head">
+      <h2>Avvisi</h2>
+      <button class="primary" id="newBtn">+ Nuovo avviso</button>
+    </div>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <section>
+    <div class="head"><h2>Google Chat</h2></div>
+    <div class="status" id="chatStatus"></div>
+    <label style="margin-top:14px">Spazi in cui è presente il bot</label>
+    <div id="spaces"></div>
+    <button type="button" id="addSpace">+ Aggiungi spazio</button>
+    <div class="hint">Per ogni spazio: aggiungi prima il bot da Google Chat (nome dello spazio → App e integrazioni → Aggiungi app), poi incolla qui l'indirizzo o l'ID dello spazio. Con "Prova" il bot scrive un messaggio che sparisce dopo un minuto.</div>
+    <div class="actions">
+      <button type="button" class="primary" id="saveSpaces">Salva spazi</button>
+      <span class="msg" id="spaceMsg"></span>
+    </div>
+
+    <label style="margin-top:22px">Ultimi invii</label>
+    <table class="log" id="log"></table>
+  </section>
+
+  <section>
+    <div class="head"><h2>Impostazioni generali</h2></div>
+    <form id="settings">
+      <label for="esclusi">Festività e chiusure</label>
+      <textarea id="esclusi" placeholder="2026-12-24&#10;2026-12-31"></textarea>
+      <div class="hint">Una data per riga (AAAA-MM-GG). Valgono per gli avvisi ricorrenti con "Salta festività" attivo.</div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div>
+          <label for="finestra">Tolleranza (minuti)</label>
+          <input type="number" id="finestra" min="1" max="120">
+          <div class="hint">Se Chrome si apre dopo l'orario di un avviso ricorrente, lo mostra comunque entro questi minuti.</div>
+        </div>
+        <div>
+          <label for="versione">Versione minima dell'estensione</label>
+          <input type="text" id="versione">
+          <div class="hint">Chi ha una versione più vecchia riceve un avviso di aggiornamento una volta al giorno.</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="primary">Salva impostazioni</button>
+        <span class="msg" id="setMsg"></span>
+      </div>
+    </form>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form id="alertForm" method="dialog">
+    <h2 id="dlgTitle" style="margin-bottom:12px">Nuovo avviso</h2>
+
+    <div class="seg" role="radiogroup">
+      <label><input type="radio" name="tipo" value="ricorrente" checked> Ricorrente</label>
+      <label><input type="radio" name="tipo" value="singolo"> Una volta</label>
+    </div>
+
+    <label for="fTitolo">Titolo</label>
+    <input type="text" id="fTitolo" maxlength="100" required placeholder="Pausa">
+
+    <label for="fMessaggio">Messaggio</label>
+    <input type="text" id="fMessaggio" maxlength="300" required placeholder="☕ È ora della pausa!">
+
+    <!-- ricorrente -->
+    <div id="ricFields">
+      <label>Orari</label>
+      <div id="fOrari"></div>
+      <button type="button" id="addOrario">+ Aggiungi orario</button>
+
+      <label>Giorni</label>
+      <div class="days" id="fGiorni"></div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div><label for="fDal">Dal (facoltativo)</label><input type="date" id="fDal"></div>
+        <div><label for="fAl">Al (facoltativo)</label><input type="date" id="fAl"></div>
+      </div>
+      <label class="inline"><input type="checkbox" id="fFestivi" checked> Salta festività e chiusure</label>
+    </div>
+
+    <!-- singolo -->
+    <div id="singFields" hidden>
+      <label>Quando</label>
+      <div class="seg">
+        <label><input type="radio" name="quando" value="subito" checked> Subito</label>
+        <label><input type="radio" name="quando" value="programma"> Data e ora</label>
+      </div>
+      <div id="whenWrap" hidden style="margin-top:10px">
+        <input type="datetime-local" id="fQuando">
+      </div>
+      <label for="fDurata">Valido per (ore)</label>
+      <input type="number" id="fDurata" min="1" max="720" value="4" style="width:140px">
+      <div class="hint">Su Chat viene inviato all'orario indicato. Con l'estensione, chi apre Chrome entro questo tempo lo riceve comunque, una sola volta.</div>
+    </div>
+
+    <label style="margin-top:18px">Dove inviarlo</label>
+    <label class="inline"><input type="checkbox" id="fChat"> Google Chat</label>
+    <div class="indent" id="chatOpts">
+      <div class="days" id="fSpazi"></div>
+      <div class="hint" id="spaziHint">Nessuno spazio selezionato = tutti gli spazi.</div>
+      <label for="fCancella">Cancella il messaggio dopo (minuti)</label>
+      <input type="number" id="fCancella" min="0" max="1440" value="15" style="width:140px">
+      <div class="hint">0 = non cancellarlo.</div>
+    </div>
+    <label class="inline"><input type="checkbox" id="fEst"> Notifica a schermo (estensione Chrome)</label>
+    <div class="indent" id="estOpts">
+      <label class="inline"><input type="checkbox" id="fPersistente" checked> Resta a schermo finché l'utente non lo chiude</label>
+    </div>
+
+    <label class="inline" style="margin-top:14px"><input type="checkbox" id="fAttivo" checked> Attivo</label>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="saveAlert">Salva</button>
+      <button type="button" id="cancelBtn">Annulla</button>
+      <span class="msg" id="dlgMsg"></span>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+import { upcoming } from "/schedule.js";
+
+const $ = (id) => document.getElementById(id);
+const DAYS = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+let cfg = null;
+let editingId = null;
+
+const fmt = (d, opts = { dateStyle: "short", timeStyle: "short" }) =>
+  new Date(d).toLocaleString("it-IT", opts);
+
+function daysLabel(giorni) {
+  const s = [...giorni].sort().join(",");
+  if (s === "1,2,3,4,5") return "Lun–Ven";
+  if (s === "0,1,2,3,4,5,6") return "Tutti i giorni";
+  if (s === "0,6") return "Weekend";
+  return ORDER.filter((d) => giorni.includes(d)).map((d) => DAYS[d]).join(" ");
+}
+
+function describe(a) {
+  if (a.tipo === "ricorrente") {
+    let s = `${daysLabel(a.giorni)} alle ${a.orari.join(", ")}`;
+    if (a.dal || a.al) {
+      const d = (x) => new Date(x + "T00:00").toLocaleDateString("it-IT");
+      s += a.dal && a.al ? ` · dal ${d(a.dal)} al ${d(a.al)}` : a.dal ? ` · dal ${d(a.dal)}` : ` · fino al ${d(a.al)}`;
+    }
+    if (a.salta_festivi === false) s += " · anche nei festivi";
+    return s;
+  }
+  return `${fmt(a.quando)} · scade ${fmt(a.scadenza)}`;
+}
+
+function spaceNames(ids) {
+  return ids.map((id) => cfg.chat_spazi.find((s) => s.id === id)?.nome).filter(Boolean);
+}
+
+function channelsLabel(a) {
+  const out = [];
+  if (a.canali?.chat) {
+    const names = a.spazi?.length ? spaceNames(a.spazi).join(", ") : "tutti gli spazi";
+    const del = a.cancella_dopo_minuti ? `, sparisce dopo ${a.cancella_dopo_minuti} min` : "";
+    out.push(`Chat (${names}${del})`);
+  }
+  if (a.canali?.estensione) out.push("Estensione");
+  return out.join(" · ");
+}
+
+function durationHours(a) {
+  return Math.max(1, Math.round((Date.parse(a.scadenza) - Date.parse(a.quando)) / 3600000));
+}
+
+function state(a) {
+  if (a.tipo !== "singolo") return null;
+  const now = Date.now();
+  if (Date.parse(a.scadenza) <= now) return ["Scaduto", "b-state"];
+  if (Date.parse(a.quando) <= now) return ["In corso", "b-live"];
+  return ["Programmato", "b-state"];
+}
+
+function el(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children.filter((c) => c != null));
+  return e;
+}
+
+function renderList() {
+  const ul = $("list");
+  ul.innerHTML = "";
+  if (!cfg.avvisi.length) {
+    ul.append(el("li", { className: "empty" }, "Nessun avviso. Creane uno con “Nuovo avviso”."));
+    return;
+  }
+  // ricorrenti prima, poi singoli dal più recente
+  const sorted = [...cfg.avvisi].sort((x, y) =>
+    x.tipo !== y.tipo ? (x.tipo === "ricorrente" ? -1 : 1)
+    : x.tipo === "singolo" ? Date.parse(y.quando) - Date.parse(x.quando)
+    : x.titolo.localeCompare(y.titolo)
+  );
+  for (const a of sorted) {
+    const st = state(a);
+    const toggle = el("input", { type: "checkbox", checked: a.attivo });
+    toggle.onchange = () => saveAlert(a.id, { ...a, attivo: toggle.checked });
+
+    const info = el("div", { className: "info" },
+      el("div", { className: "title" + (a.attivo ? "" : " off") },
+        a.titolo,
+        el("span", { className: "badge " + (a.tipo === "ricorrente" ? "b-ric" : "b-sing") },
+          a.tipo === "ricorrente" ? "Ricorrente" : "Una volta"),
+        st && el("span", { className: "badge " + st[1] }, st[0])),
+      el("div", { className: "desc" }, describe(a)),
+      el("div", { className: "desc" }, "→ " + channelsLabel(a)),
+      el("div", { className: "text" }, a.messaggio),
+      el("label", { className: "switch" }, toggle, "Attivo"));
+
+    const edit = el("button", { textContent: "Modifica", onclick: () => openEditor(a) });
+    const dup = el("button", {
+      textContent: a.tipo === "singolo" ? "Invia di nuovo" : "Duplica",
+      title: a.tipo === "singolo" ? "Crea un nuovo avviso con lo stesso testo" : "Crea una copia",
+      onclick: () => openEditor({
+        ...a, id: null,
+        ...(a.tipo === "singolo" ? { quando: null, scadenza: null, durata_ore: durationHours(a) } : {}),
+      }),
+    });
+    const del = el("button", { className: "danger", textContent: "Elimina", onclick: () => removeAlert(a) });
+
+    ul.append(el("li", {}, info, el("div", { className: "btns" }, edit, dup, del)));
+  }
+}
+
+function renderNext() {
+  const t = $("next");
+  t.innerHTML = "";
+  const items = upcoming(cfg, new Date(), 6);
+  if (!items.length) {
+    t.append(el("tr", {}, el("td", { className: "empty", colSpan: 2 }, "Nessun avviso in programma nei prossimi 14 giorni.")));
+    return;
+  }
+  for (const i of items) {
+    const when = i.when.toLocaleString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    t.append(el("tr", {}, el("td", {}, when), el("td", {}, i.title)));
+  }
+}
+
+function renderSettings() {
+  $("esclusi").value = cfg.giorni_esclusi.join("\n");
+  $("finestra").value = cfg.finestra_minuti;
+  $("versione").value = cfg.versione_minima;
+}
+
+// ---------- Google Chat ----------
+
+function renderChat() {
+  const st = cfg.stato_chat || {};
+  const box = $("chatStatus");
+  box.className = "status " + (st.configurato ? "ok" : "off");
+  box.textContent = st.configurato
+    ? `Collegato come ${st.account}`
+    : `Non attivo: ${st.errore || "chiave non configurata"}. Vedi il README, sezione Google Chat.`;
+}
+
+function addSpaceRow(s = { nome: "", id: "" }) {
+  const nome = el("input", { type: "text", placeholder: "Nome (es. Assistenza)", value: s.nome, maxLength: 60 });
+  const id = el("input", { type: "text", placeholder: "Indirizzo o ID dello spazio", value: s.id });
+  const test = el("button", { type: "button", textContent: "Prova" });
+  test.onclick = async () => {
+    test.disabled = true;
+    try {
+      await api("POST", "/api/chat/prova", { spazio: id.value });
+      flash($("spaceMsg"), `Messaggio di prova inviato a “${nome.value || id.value}” ✓`, true);
+    } catch (err) {
+      flash($("spaceMsg"), err.message, false);
+    }
+    test.disabled = false;
+    refreshLog();
+  };
+  const row = el("div", { className: "spaceRow" }, nome, id, test);
+  row.append(el("button", { type: "button", className: "link", textContent: "Rimuovi", onclick: () => row.remove() }));
+  $("spaces").append(row);
+}
+
+function renderSpaces() {
+  $("spaces").innerHTML = "";
+  cfg.chat_spazi.forEach(addSpaceRow);
+  if (!cfg.chat_spazi.length) addSpaceRow();
+}
+
+function renderLog() {
+  const t = $("log");
+  t.innerHTML = "";
+  const log = cfg.stato_chat?.log || [];
+  if (!log.length) {
+    t.append(el("tr", {}, el("td", { className: "empty", colSpan: 3 }, "Nessun invio finora.")));
+    return;
+  }
+  for (const l of log.slice(0, 15)) {
+    const cls = /fallit|non inviato/.test(l.esito) ? "e-err" : /errore/.test(l.esito) ? "e-warn" : "e-ok";
+    t.append(el("tr", {},
+      el("td", {}, fmt(l.at)),
+      el("td", { className: cls }, l.esito),
+      el("td", {}, [l.titolo, l.spazio && `→ ${l.spazio}`, l.errore && `(${l.errore})`].filter(Boolean).join(" "))));
+  }
+}
+
+async function refreshLog() {
+  const c = await (await fetch("/api/admin/config", { cache: "no-store" })).json();
+  cfg.stato_chat = c.stato_chat;
+  renderLog();
+}
+
+function spacesFromForm() {
+  return [...$("spaces").querySelectorAll(".spaceRow")]
+    .map((r) => { const [n, i] = r.querySelectorAll("input"); return { nome: n.value.trim(), id: i.value.trim() }; })
+    .filter((s) => s.nome || s.id);
+}
+
+function settingsBody(overrides = {}) {
+  return {
+    giorni_esclusi: $("esclusi").value.split(/\s+/).map((s) => s.trim()).filter(Boolean),
+    finestra_minuti: Number($("finestra").value),
+    versione_minima: $("versione").value.trim(),
+    chat_spazi: cfg.chat_spazi,
+    ...overrides,
+  };
+}
+
+async function load() {
+  cfg = await (await fetch("/api/admin/config", { cache: "no-store" })).json();
+  renderList();
+  renderNext();
+  renderSettings();
+  renderChat();
+  renderSpaces();
+  renderLog();
+}
+
+function flash(elm, text, ok) {
+  elm.textContent = text;
+  elm.className = "msg " + (ok ? "ok" : "err");
+  if (ok) setTimeout(() => (elm.textContent = ""), 3000);
+}
+
+async function api(method, url, body) {
+  const r = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.errore || `Errore ${r.status}`);
+  return data;
+}
+
+async function saveAlert(id, body) {
+  await api(id ? "PUT" : "POST", id ? `/api/avvisi/${id}` : "/api/avvisi", body);
+  await load();
+}
+
+async function removeAlert(a) {
+  if (!confirm(`Eliminare l'avviso “${a.titolo}”?`)) return;
+  await api("DELETE", `/api/avvisi/${a.id}`);
+  await load();
+}
+
+// ---------- editor ----------
+
+function addOrario(value = "") {
+  const row = el("div", { className: "row" });
+  const input = el("input", { type: "time", value });
+  const rm = el("button", { type: "button", className: "link", textContent: "Rimuovi", onclick: () => row.remove() });
+  row.append(input, rm);
+  $("fOrari").append(row);
+}
+
+function renderDays(selected) {
+  $("fGiorni").innerHTML = "";
+  for (const d of ORDER) {
+    const cb = el("input", { type: "checkbox", value: d, checked: selected.includes(d) });
+    $("fGiorni").append(el("label", {}, cb, " " + DAYS[d]));
+  }
+}
+
+function toLocalInput(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function setTipo(tipo) {
+  document.querySelector(`input[name=tipo][value=${tipo}]`).checked = true;
+  $("ricFields").hidden = tipo !== "ricorrente";
+  $("singFields").hidden = tipo !== "singolo";
+}
+
+function setQuando(mode) {
+  document.querySelector(`input[name=quando][value=${mode}]`).checked = true;
+  $("whenWrap").hidden = mode !== "programma";
+}
+
+function openEditor(a = null) {
+  editingId = a?.id || null;
+  $("dlgTitle").textContent = editingId ? "Modifica avviso" : "Nuovo avviso";
+  $("dlgMsg").textContent = "";
+  const tipo = a?.tipo || "ricorrente";
+  setTipo(tipo);
+  // il tipo non si cambia su un avviso esistente
+  document.querySelectorAll("input[name=tipo]").forEach((r) => (r.disabled = Boolean(editingId)));
+
+  $("fTitolo").value = a?.titolo || "";
+  $("fMessaggio").value = a?.messaggio || "";
+  $("fPersistente").checked = a ? a.persistente : true;
+  const hasSpaces = cfg.chat_spazi.length > 0;
+  $("fChat").checked = a ? Boolean(a.canali?.chat) : hasSpaces;
+  $("fEst").checked = a ? Boolean(a.canali?.estensione) : !hasSpaces;
+  $("fSpazi").innerHTML = "";
+  for (const sp of cfg.chat_spazi) {
+    const cb = el("input", { type: "checkbox", value: sp.id, checked: Boolean(a?.spazi?.includes(sp.id)) });
+    $("fSpazi").append(el("label", {}, cb, " " + sp.nome));
+  }
+  $("spaziHint").textContent = hasSpaces
+    ? "Nessuno spazio selezionato = tutti gli spazi."
+    : "Nessuno spazio configurato: aggiungine uno nella sezione Google Chat.";
+  $("fCancella").value = a?.cancella_dopo_minuti ?? 15;
+  syncChannels();
+  $("fAttivo").checked = a ? a.attivo : true;
+
+  $("fOrari").innerHTML = "";
+  (a?.orari?.length ? a.orari : [""]).forEach(addOrario);
+  renderDays(a?.giorni || [1, 2, 3, 4, 5]);
+  $("fDal").value = a?.dal || "";
+  $("fAl").value = a?.al || "";
+  $("fFestivi").checked = a ? a.salta_festivi !== false : true;
+
+  $("fDurata").value = a?.durata_ore ?? (a?.quando && a?.scadenza ? durationHours(a) : 4);
+  if (a?.tipo === "singolo" && a.quando) {
+    setQuando("programma");
+    $("fQuando").value = toLocalInput(new Date(a.quando));
+  } else {
+    setQuando("subito");
+    const soon = new Date(Date.now() + 3600000);
+    soon.setMinutes(0, 0, 0);
+    $("fQuando").value = toLocalInput(soon);
+  }
+  $("dlg").showModal();
+}
+
+function syncChannels() {
+  $("chatOpts").hidden = !$("fChat").checked;
+  $("estOpts").hidden = !$("fEst").checked;
+}
+$("fChat").onchange = syncChannels;
+$("fEst").onchange = syncChannels;
+$("addSpace").onclick = () => addSpaceRow();
+$("saveSpaces").onclick = async () => {
+  try {
+    await api("PUT", "/api/impostazioni", settingsBody({ chat_spazi: spacesFromForm() }));
+    flash($("spaceMsg"), "Spazi salvati ✓", true);
+    await load();
+  } catch (err) {
+    flash($("spaceMsg"), err.message, false);
+  }
+};
+
+document.querySelectorAll("input[name=tipo]").forEach((r) => (r.onchange = () => setTipo(r.value)));
+document.querySelectorAll("input[name=quando]").forEach((r) => (r.onchange = () => setQuando(r.value)));
+$("addOrario").onclick = () => addOrario();
+$("newBtn").onclick = () => openEditor();
+$("cancelBtn").onclick = () => $("dlg").close();
+
+$("alertForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const tipo = document.querySelector("input[name=tipo]:checked").value;
+  const body = {
+    tipo,
+    titolo: $("fTitolo").value,
+    messaggio: $("fMessaggio").value,
+    persistente: $("fPersistente").checked,
+    attivo: $("fAttivo").checked,
+    canali: { chat: $("fChat").checked, estensione: $("fEst").checked },
+    spazi: [...$("fSpazi").querySelectorAll("input:checked")].map((i) => i.value),
+    cancella_dopo_minuti: Number($("fCancella").value),
+  };
+  if (tipo === "ricorrente") {
+    body.orari = [...$("fOrari").querySelectorAll("input")].map((i) => i.value).filter(Boolean);
+    body.giorni = [...$("fGiorni").querySelectorAll("input:checked")].map((i) => Number(i.value));
+    body.dal = $("fDal").value || null;
+    body.al = $("fAl").value || null;
+    body.salta_festivi = $("fFestivi").checked;
+  } else {
+    const mode = document.querySelector("input[name=quando]:checked").value;
+    body.quando = mode === "subito" ? new Date().toISOString() : new Date($("fQuando").value).toISOString();
+    body.durata_ore = Number($("fDurata").value);
+  }
+  try {
+    await saveAlert(editingId, body);
+    $("dlg").close();
+  } catch (err) {
+    flash($("dlgMsg"), err.message, false);
+  }
+};
+
+$("settings").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api("PUT", "/api/impostazioni", settingsBody());
+    flash($("setMsg"), "Salvato ✓", true);
+    await load();
+  } catch (err) {
+    flash($("setMsg"), err.message, false);
+  }
+};
+
+load();
+setInterval(() => cfg && (renderNext(), refreshLog()), 30000);
+</script>
+</body>
+</html>
